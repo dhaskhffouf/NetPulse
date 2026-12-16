@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetPulse</string>
+
+    <string name="tab_scan">Quét IP</string>
+    <string name="tab_speed">Đo mạng</string>
+    <string name="tab_tools">Công cụ</string>
+    <string name="tab_wifi">Wi-Fi</string>
+    <string name="tab_settings">Cài đặt</string>
+
+    <string name="scan_start">Bắt đầu quét</string>
+    <string name="scan_scanning">Đang quét %1$d/%2$d</string>
+    <string name="scan_network">Thiết bị này: %1$s · Cổng mạng: %2$s</string>
+    <string name="scan_found">Tìm thấy %1$d thiết bị · chạm để đặt tên hoặc quét cổng</string>
+    <string name="no_wifi">Chưa kết nối Wi-Fi</string>
+    <string name="device_this">Thiết bị này</string>
+    <string name="device_router">Router</string>
+    <string name="device_unnamed">Chưa đặt tên</string>
+    <string name="device_name_hint">Tên thiết bị</string>
+    <string name="scan_ports_btn">Quét cổng</string>
+    <string name="save">Lưu</string>
+    <string name="cancel">Hủy</string>
+
+    <string name="speed_start">Bắt đầu đo</string>
+    <string name="stage_ping">Đang đo ping…</string>
+    <string name="stage_down">Đang đo tải xuống…</string>
+    <string name="stage_up">Đang đo tải lên…</string>
+    <string name="speed_error">Đo thất bại. Kiểm tra kết nối internet.</string>
+    <string name="download">Tải xuống</string>
+    <string name="upload">Tải lên</string>
+    <string name="ping">Ping</string>
+    <string name="jitter">Jitter</string>
+    <string name="loss">Mất gói tin</string>
+    <string name="quality">Chất lượng</string>
+    <string name="q_good">Tốt</string>
+    <string name="q_ok">Trung bình</string>
+    <string name="q_bad">Kém</string>
+    <string name="history_title">Lịch sử tốc độ tải xuống</string>
+    <string name="history_empty">Chưa có lần đo nào</string>
+
+    <string name="tool_ping">Ping</string>
+    <string name="tool_trace">Trace</string>
+    <string name="tool_ports">Cổng</string>
+    <string name="tool_dns">DNS</string>
+    <string name="host_hint">Tên miền hoặc IP (vd: google.com)</string>
+    <string name="run">Chạy</string>
+    <string name="stop">Dừng</string>
+    <string name="port_open">Mở</string>
+    <string name="port_closed">Đóng</string>
+
+    <string name="wifi_current">Kết nối hiện tại</string>
+    <string name="wifi_none">Chưa kết nối Wi-Fi</string>
+    <string name="public_ip">IP public</string>
+    <string name="analyzer_title">Phân tích kênh Wi-Fi</string>
+    <string name="location_needed">Android yêu cầu quyền Vị trí để quét Wi-Fi xung quanh và đọc tên Wi-Fi.</string>
+    <string name="grant">Cấp quyền</string>
+    <string name="wifi_scan">Quét Wi-Fi</string>
+    <string name="scanning_wifi">Đang quét…</string>
+    <string name="band_24">2.4 GHz</string>
+    <string name="band_5">5 GHz</string>
+    <string name="rec_channel">Kênh 2.4 GHz ít đông nhất: %1$d</string>
+    <string name="hidden_ssid">(ẩn)</string>
+    <string name="no_networks">Không thấy mạng nào. Hãy bật Vị trí rồi thử lại.</string>
+
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="lang_system">Theo hệ thống</string>
+    <string name="lang_vi">Tiếng Việt</string>
+    <string name="lang_en">English</string>
+    <string name="settings_theme">Giao diện</string>
+    <string name="theme_system">Theo hệ thống (sáng / tối)</string>
+    <string name="clear_history">Xóa lịch sử đo mạng</string>
+    <string name="clear">Xóa</string>
+    <string name="version">Phiên bản</string>
+
+    <string name="widget_desc">Tốc độ mạng, ping và số thiết bị</string>
+    <string name="widget_devices">%1$d thiết bị</string>
+    <string name="widget_no_data">Chạm ⟳ để đo</string>
+</resources>
