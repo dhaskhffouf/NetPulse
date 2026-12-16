@@ -8,7 +8,7 @@ import java.security.MessageDigest
 
 // SHA-256 của khóa ký NetPulse. Để trống lúc đầu: lần phát hành đầu tiên sẽ in mã này ra,
 // hãy dán vào đây để từ đó script chặn việc ký nhầm bằng khóa khác (ký khác khóa thì không cài đè được).
-def khoaDung = ''
+def khoaDung = 'd9a4b9a9380e60b7e5843bcbf0852a356fac902a3948d0cc6c16155475957128'
 def repo = 'dhaskhffouf/NetPulse'
 
 def thuMuc = rootProject.projectDir
