@@ -11,3 +11,5 @@ app/build/
 *.keystore
 keystore.properties
 app/release/
+
+.kotlin/
