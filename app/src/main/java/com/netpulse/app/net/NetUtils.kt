@@ -257,27 +257,33 @@ object NetUtils {
         }
     }
 
-    suspend fun upload(sizeBytes: Int = 5_000_000): Double = withContext(Dispatchers.IO) {
+    suspend fun upload(
+        maxMs: Long = 8000,
+        sizeBytes: Int = 50_000_000,
+        onProgress: (Double) -> Unit = {},
+    ): Double = withContext(Dispatchers.IO) {
         val c = URL("https://speed.cloudflare.com/__up").openConnection() as HttpURLConnection
         c.requestMethod = "POST"
         c.doOutput = true
-        c.setFixedLengthStreamingMode(sizeBytes)
+        c.setChunkedStreamingMode(64 * 1024)
         c.connectTimeout = 5000
         c.readTimeout = 15000
         try {
             val buf = ByteArray(64 * 1024)
             val t0 = System.nanoTime()
-            var sent = 0
+            var sent = 0L
             c.outputStream.use { o ->
                 while (sent < sizeBytes) {
-                    val n = minOf(buf.size, sizeBytes - sent)
-                    o.write(buf, 0, n)
-                    sent += n
+                    o.write(buf, 0, buf.size)
+                    sent += buf.size
+                    val el = (System.nanoTime() - t0) / 1e9
+                    if (el > 0.5) onProgress(sent * 8 / el / 1e6)
+                    if (el * 1000 > maxMs) break
                     ensureActive()
                 }
             }
-            c.responseCode
             val el = (System.nanoTime() - t0) / 1e9
+            c.responseCode
             if (el <= 0.0) 0.0 else sent * 8 / el / 1e6
         } finally {
             c.disconnect()

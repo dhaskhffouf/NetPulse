@@ -105,7 +105,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 curDown = NetUtils.download { curDown = it }
                 stage = 3
                 curUp = try {
-                    NetUtils.upload()
+                    NetUtils.upload { curUp = it }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

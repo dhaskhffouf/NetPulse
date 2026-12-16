@@ -43,8 +43,11 @@ fun SpeedScreen(vm: AppViewModel) {
                 Modifier.fillMaxWidth().padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(String.format("%.1f", vm.curDown), fontSize = 52.sp, fontWeight = FontWeight.Bold)
-                Text("Mbps · " + stringResource(R.string.download))
+                val upPhase = vm.stage == 3
+                SpeedGauge(
+                    value = if (upPhase) vm.curUp else vm.curDown,
+                    label = stringResource(if (upPhase) R.string.upload else R.string.download),
+                )
                 Spacer(Modifier.height(8.dp))
                 if (vm.curGrade >= 0) {
                     val c = gradeColor(vm.curGrade)
@@ -81,17 +84,22 @@ fun SpeedScreen(vm: AppViewModel) {
         val hasPing = vm.curPing > 0.0
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatCard(
+                stringResource(R.string.download),
+                if (vm.curDown > 0.0) String.format("%.1f Mbps", vm.curDown) else "—",
+                Modifier.weight(1f),
+            )
+            StatCard(
                 stringResource(R.string.upload),
                 if (vm.curUp > 0.0) String.format("%.1f Mbps", vm.curUp) else "—",
                 Modifier.weight(1f),
             )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatCard(
                 stringResource(R.string.ping),
                 if (hasPing) String.format("%.0f ms", vm.curPing) else "—",
                 Modifier.weight(1f),
             )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatCard(
                 stringResource(R.string.jitter),
                 if (hasPing) String.format("%.0f ms", vm.curJitter) else "—",

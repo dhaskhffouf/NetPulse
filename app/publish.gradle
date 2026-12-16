@@ -122,13 +122,16 @@ tasks.register('phatHanh') {
         def ten = tenBan()
         def tag = "v${ten}".toString()
         if (!apk.isFile()) throw new GradleException("Không thấy APK đã ký: ${apk}")
+        // Tên file đính kèm Release: đúng tên app
+        def apkTen = new File(apk.parentFile, 'NetPulse.apk')
+        java.nio.file.Files.copy(apk.toPath(), apkTen.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         def trongApk = new JsonSlurper().parse(thongTinApk).elements[0].versionName
         if (trongApk != ten) throw new GradleException("APK vừa build là bản ${trongApk}, không phải ${ten}. Chạy lại lệnh.")
         batBuoc(['git', 'push', 'origin', 'HEAD']) // chỉ push khi đã build được
         // Nội dung hiện trên Release: commit gần nhất của bạn
         ghiChu.setText(batBuoc(['git', 'log', '-1', '--invert-grep', '--grep=^release: v', '--format=%s']), 'UTF-8')
         def sha = batBuoc(['git', 'rev-parse', 'HEAD'])
-        println batBuoc([gh, 'release', 'create', tag, apk.path, '--repo', repo, '--target', sha,
+        println batBuoc([gh, 'release', 'create', tag, apkTen.path, '--repo', repo, '--target', sha,
                          '--title', 'NetPulse', '--notes-file', ghiChu.path])
         println "Đã phát hành ${tag}"
     }
