@@ -1,7 +1,8 @@
 package com.netpulse.app.ui
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,14 @@ private fun gaugeFraction(v: Double): Float {
 /** Đồng hồ kim chia số. [value] tính bằng Mbps, [label] là "Download" hoặc "Upload". */
 @Composable
 fun SpeedGauge(value: Double, label: String, modifier: Modifier = Modifier) {
-    val frac by animateFloatAsState(gaugeFraction(value), animationSpec = tween(350), label = "needle")
+    // Lò xo giữ được đà khi số đo đổi liên tục (tween bị khởi động lại mỗi lần đổi nên kim bò rất chậm).
+    // Kim và số lớn ở giữa cùng lấy từ một giá trị nên luôn khớp nhau.
+    val shown by animateFloatAsState(
+        value.toFloat(),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "speed",
+    )
+    val frac = gaugeFraction(shown.toDouble())
     val track = MaterialTheme.colorScheme.surfaceVariant
     val active = MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onSurface
@@ -112,7 +120,7 @@ fun SpeedGauge(value: Double, label: String, modifier: Modifier = Modifier) {
             Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(String.format("%.1f", value), fontSize = 38.sp, fontWeight = FontWeight.Bold)
+            Text(String.format("%.1f", shown), fontSize = 38.sp, fontWeight = FontWeight.Bold)
             Text("Mbps · $label", style = MaterialTheme.typography.bodyMedium)
         }
     }

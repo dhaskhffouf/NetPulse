@@ -104,5 +104,18 @@ fun SettingsScreen(vm: AppViewModel) {
             Text(stringResource(R.string.version))
             Text(version)
         }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val msg = vm.updateMsg?.let { stringResource(it) }
+                ?: vm.update?.let { stringResource(R.string.update_available, it.tag) }
+                ?: ""
+            Text(msg, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+            TextButton(onClick = { vm.checkUpdate(manual = true, showDialog = true) }, enabled = !vm.updateChecking) {
+                Text(stringResource(if (vm.updateChecking) R.string.update_checking else R.string.update_check))
+            }
+        }
     }
 }

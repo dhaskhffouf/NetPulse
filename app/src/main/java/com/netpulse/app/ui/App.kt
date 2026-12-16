@@ -1,7 +1,9 @@
 package com.netpulse.app.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +57,9 @@ fun App(vm: AppViewModel) {
             }
         },
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
+        Column(Modifier.padding(pad).fillMaxSize()) {
+            UpdateBanner(vm)
+            Box(Modifier.weight(1f).fillMaxWidth()) {
             when (vm.tab) {
                 0 -> ScanScreen(vm)
                 1 -> SpeedScreen(vm)
@@ -63,6 +67,8 @@ fun App(vm: AppViewModel) {
                 3 -> WifiScreen(vm)
                 else -> SettingsScreen(vm)
             }
+            }
+            UpdateDialog(vm)
         }
     }
 }

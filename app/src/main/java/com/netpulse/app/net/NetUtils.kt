@@ -238,6 +238,7 @@ object NetUtils {
         try {
             val t0 = System.nanoTime()
             var total = 0L
+            var lastEmit = 0.0
             c.inputStream.use { s ->
                 val buf = ByteArray(64 * 1024)
                 while (true) {
@@ -245,7 +246,10 @@ object NetUtils {
                     if (r < 0) break
                     total += r
                     val el = (System.nanoTime() - t0) / 1e9
-                    if (el > 0.5) onProgress(total * 8 / el / 1e6)
+                    if (el > 0.3 && el - lastEmit >= 0.1) {
+                        lastEmit = el
+                        onProgress(total * 8 / el / 1e6)
+                    }
                     if (el * 1000 > maxMs) break
                     ensureActive()
                 }
@@ -272,12 +276,16 @@ object NetUtils {
             val buf = ByteArray(64 * 1024)
             val t0 = System.nanoTime()
             var sent = 0L
+            var lastEmit = 0.0
             c.outputStream.use { o ->
                 while (sent < sizeBytes) {
                     o.write(buf, 0, buf.size)
                     sent += buf.size
                     val el = (System.nanoTime() - t0) / 1e9
-                    if (el > 0.5) onProgress(sent * 8 / el / 1e6)
+                    if (el > 0.3 && el - lastEmit >= 0.1) {
+                        lastEmit = el
+                        onProgress(sent * 8 / el / 1e6)
+                    }
                     if (el * 1000 > maxMs) break
                     ensureActive()
                 }

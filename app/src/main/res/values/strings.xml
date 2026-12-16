@@ -75,4 +75,18 @@
     <string name="widget_desc">Network speed, ping and device count</string>
     <string name="widget_devices">%1$d devices</string>
     <string name="widget_no_data">Tap ⟳ to measure</string>
+    <string name="update_available">New version %1$s available</string>
+    <string name="update_tap">Tap to update</string>
+    <string name="update_view">View</string>
+    <string name="update_versions">Current: %1$s → New: %2$s</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_latest">You are on the latest version</string>
+    <string name="update_check_failed">Could not check for updates</string>
+    <string name="update_download_failed">Download failed, please try again</string>
+    <string name="update_allow_install">Allow \"Install unknown apps\" for NetPulse, then come back and tap Update now</string>
+    <string name="update_channel">App updates</string>
 </resources>

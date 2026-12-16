@@ -3,9 +3,11 @@ package com.netpulse.app
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.netpulse.app.data.Store
@@ -15,8 +17,11 @@ import com.netpulse.app.net.LanInfo
 import com.netpulse.app.net.NetUtils
 import com.netpulse.app.net.WifiHelper
 import com.netpulse.app.net.WifiNow
+import com.netpulse.app.update.UpdateNotifier
+import com.netpulse.app.update.Updater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -103,6 +108,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 curLoss = ps.loss
                 stage = 2
                 curDown = NetUtils.download { curDown = it }
+                delay(900) // để kim dừng ở kết quả Download rồi mới chuyển sang Upload
                 stage = 3
                 curUp = try {
                     NetUtils.upload { curUp = it }
@@ -225,5 +231,83 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 apScanning = false
             }
         }
+    }
+
+    // ---------- Cập nhật OTA ----------
+    var update by mutableStateOf<Updater.Info?>(null)
+    var updateDialog by mutableStateOf(false)
+    var updateChecking by mutableStateOf(false)
+    var updateMsg by mutableStateOf<Int?>(null)
+    var updateProgress by mutableFloatStateOf(-1f) // -1 = không tải
+    var updateError by mutableStateOf<String?>(null)
+    private var lastCheck = 0L
+    private var dlJob: Job? = null
+
+    /** manual: người dùng bấm kiểm tra; showDialog: hiện hộp thoại nếu có bản mới. */
+    fun checkUpdate(manual: Boolean, showDialog: Boolean) {
+        if (updateChecking) return
+        updateChecking = true
+        updateMsg = null
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            try {
+                val info = Updater.fetchLatest()
+                lastCheck = SystemClock.elapsedRealtime()
+                if (info != null && Updater.isNewer(info.tag, Updater.installedVersion(ctx))) {
+                    update = info
+                    if (manual || showDialog) updateDialog = true
+                    else UpdateNotifier.notifyOnce(ctx, info)
+                } else {
+                    update = null
+                    if (manual) updateMsg = R.string.update_latest
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (manual) updateMsg = R.string.update_check_failed
+            } finally {
+                updateChecking = false
+            }
+        }
+    }
+
+    /** Quay lại app sau >= 3 giờ: kiểm tra lại, chỉ hiện thẻ + thông báo, không bật hộp thoại. */
+    fun recheckIfStale() {
+        if (lastCheck != 0L && SystemClock.elapsedRealtime() - lastCheck < Updater.RECHECK_MS) return
+        checkUpdate(manual = false, showDialog = false)
+    }
+
+    fun startUpdate() {
+        val info = update ?: return
+        if (updateProgress >= 0f) return
+        val ctx = getApplication<Application>()
+        if (!Updater.canInstall(ctx)) {
+            updateError = ctx.getString(R.string.update_allow_install)
+            Updater.openInstallSettings(ctx)
+            return
+        }
+        updateError = null
+        updateProgress = 0f
+        dlJob = viewModelScope.launch {
+            try {
+                val f = Updater.download(ctx, info) { updateProgress = it }
+                updateProgress = -1f
+                updateDialog = false
+                Updater.install(ctx, f)
+            } catch (e: CancellationException) {
+                updateProgress = -1f
+                throw e
+            } catch (_: Exception) {
+                updateProgress = -1f
+                updateError = ctx.getString(R.string.update_download_failed)
+            }
+        }
+    }
+
+    fun dismissUpdate() {
+        dlJob?.cancel()
+        updateProgress = -1f
+        updateDialog = false
+        updateError = null
     }
 }

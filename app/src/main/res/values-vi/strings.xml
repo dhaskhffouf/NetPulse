@@ -75,4 +75,18 @@
     <string name="widget_desc">Tốc độ mạng, ping và số thiết bị</string>
     <string name="widget_devices">%1$d thiết bị</string>
     <string name="widget_no_data">Chạm ⟳ để đo</string>
+    <string name="update_available">Có bản mới %1$s</string>
+    <string name="update_tap">Chạm để cập nhật</string>
+    <string name="update_view">Xem</string>
+    <string name="update_versions">Hiện tại: %1$s → Mới: %2$s</string>
+    <string name="update_now">Cập nhật ngay</string>
+    <string name="update_later">Để sau</string>
+    <string name="update_downloading">Đang tải… %1$d%%</string>
+    <string name="update_check">Kiểm tra cập nhật</string>
+    <string name="update_checking">Đang kiểm tra…</string>
+    <string name="update_latest">Bạn đang dùng bản mới nhất</string>
+    <string name="update_check_failed">Không kiểm tra được bản cập nhật</string>
+    <string name="update_download_failed">Tải thất bại, thử lại nhé</string>
+    <string name="update_allow_install">Hãy bật \"Cài ứng dụng không rõ nguồn\" cho NetPulse rồi quay lại bấm Cập nhật ngay</string>
+    <string name="update_channel">Cập nhật ứng dụng</string>
 </resources>
