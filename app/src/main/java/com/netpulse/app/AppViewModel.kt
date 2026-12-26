@@ -100,13 +100,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var bgInterval by mutableIntStateOf(store.bgInterval)
     var monitorOn by mutableStateOf(store.monitorOn)
 
-    fun setBgScan(on: Boolean) {
+    fun updateBgScan(on: Boolean) {
         bgScan = on
         store.bgScan = on
         Scheduler.apply(getApplication<Application>())
     }
 
-    fun setBgInterval(m: Int) {
+    fun updateBgInterval(m: Int) {
         bgInterval = m
         store.bgInterval = m
         Scheduler.apply(getApplication<Application>())

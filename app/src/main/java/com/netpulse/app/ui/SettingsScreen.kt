@@ -97,7 +97,7 @@ fun SettingsScreen(vm: AppViewModel) {
         ) {
             Text(stringResource(R.string.set_bgscan), modifier = Modifier.weight(1f))
             Switch(checked = vm.bgScan, onCheckedChange = {
-                vm.setBgScan(it)
+                vm.updateBgScan(it)
                 if (it) askNotif()
             })
         }
@@ -107,7 +107,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 listOf(15, 30, 60).forEach { m ->
                     FilterChip(
                         selected = vm.bgInterval == m,
-                        onClick = { vm.setBgInterval(m) },
+                        onClick = { vm.updateBgInterval(m) },
                         label = { Text(stringResource(R.string.set_minutes, m)) },
                     )
                 }
