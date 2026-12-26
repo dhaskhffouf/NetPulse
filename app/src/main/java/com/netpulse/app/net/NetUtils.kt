@@ -33,7 +33,11 @@ data class Host(
     val ms: Long,
     val isSelf: Boolean,
     val isRouter: Boolean,
+    val kind: Kind = Kind.UNKNOWN,
 )
+
+/** Khóa nhận diện thiết bị: IP và tên máy (nếu có), vì IP có thể đổi khi DHCP cấp lại. */
+fun Host.keys(): List<String> = listOfNotNull(ip, name?.lowercase())
 
 data class PingStat(val avg: Double, val jitter: Double, val loss: Double)
 
@@ -67,6 +71,7 @@ object NetUtils {
         var done = 0
         val lock = Any()
         val sem = Semaphore(48)
+        val sd = async(Dispatchers.IO) { Identify.ssdp() }
         (1..254).map { i ->
             async(Dispatchers.IO) {
                 sem.withPermit {
@@ -74,14 +79,39 @@ object NetUtils {
                     val isSelf = ip == info.ip
                     val ms = if (isSelf) 0L else probe(ip)
                     if (ms >= 0) {
-                        val name = if (isSelf) null else resolveName(ip)
-                        onFound(Host(ip, name, ms, isSelf, ip == info.gateway))
+                        val dns = if (isSelf) null else resolveName(ip)
+                        val isRouter = ip == info.gateway
+                        val id = if (isSelf) Ident(null, Kind.PHONE) else Identify.identify(ip, dns, sd.await(), isRouter)
+                        onFound(Host(ip, id.name, ms, isSelf, isRouter, id.kind))
                     }
                     val d = synchronized(lock) { ++done }
                     onProgress(d, total)
                 }
             }
         }.awaitAll()
+    }
+
+    /** Quét và gom danh sách thiết bị (dùng cho quét nền và kiểm tra an toàn). */
+    suspend fun collectHosts(info: LanInfo, onProgress: (Int, Int) -> Unit = { _, _ -> }): List<Host> {
+        val list = java.util.Collections.synchronizedList(mutableListOf<Host>())
+        scan(info, onProgress) { list.add(it) }
+        return list.toList()
+    }
+
+    /** Ping nhanh một IP trong mạng LAN: mili giây hoặc -1. */
+    fun pingMs(ip: String): Int = probe(ip).let { if (it >= 0) it.toInt() else -1 }
+
+    /** Một lần đo TCP ra internet (1.1.1.1 rồi 8.8.8.8): mili giây hoặc -1. */
+    fun tcpOnce(): Int {
+        for (h in listOf("1.1.1.1", "8.8.8.8")) {
+            val t0 = System.nanoTime()
+            try {
+                Socket().use { it.connect(InetSocketAddress(h, 443), 1500) }
+                return ((System.nanoTime() - t0) / 1_000_000).toInt()
+            } catch (_: Exception) {
+            }
+        }
+        return -1
     }
 
     private fun probe(ip: String): Long {

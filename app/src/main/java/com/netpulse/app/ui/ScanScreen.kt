@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.netpulse.app.AppViewModel
 import com.netpulse.app.R
 import com.netpulse.app.net.Host
+import com.netpulse.app.net.Kind
 
 @Composable
 fun ScanScreen(vm: AppViewModel) {
@@ -82,7 +83,7 @@ fun ScanScreen(vm: AppViewModel) {
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(vm.hosts, key = { it.ip }) { h ->
-                HostCard(h, vm.names[h.ip]) { sel = h }
+                HostCard(h, vm.names[h.ip], vm.isNew(h)) { sel = h }
             }
         }
     }
@@ -105,6 +106,14 @@ fun ScanScreen(vm: AppViewModel) {
                         vm.openPorts(h.ip)
                         sel = null
                     }) { Text(stringResource(R.string.scan_ports_btn)) }
+                    if (!h.isSelf && !h.isRouter) {
+                        Spacer(Modifier.height(6.dp))
+                        val strange = vm.isNew(h)
+                        OutlinedButton(onClick = {
+                            vm.setTrust(h, strange)
+                            sel = null
+                        }) { Text(stringResource(if (strange) R.string.dev_trust else R.string.dev_untrust)) }
+                    }
                 }
             },
             confirmButton = {
@@ -121,24 +130,42 @@ fun ScanScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun HostCard(h: Host, custom: String?, onClick: () -> Unit) {
+private fun HostCard(h: Host, custom: String?, isNew: Boolean, onClick: () -> Unit) {
+    val kindText = stringResource(kindLabel(h.kind))
     val sub = when {
         !custom.isNullOrBlank() -> custom
         h.isSelf -> stringResource(R.string.device_this)
         h.isRouter -> stringResource(R.string.device_router)
-        else -> h.name ?: stringResource(R.string.device_unnamed)
+        h.name != null && h.kind != Kind.UNKNOWN -> "$kindText · ${h.name}"
+        h.name != null -> h.name
+        h.kind != Kind.UNKNOWN -> kindText
+        else -> stringResource(R.string.device_unnamed)
     }
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isNew) MaterialTheme.colorScheme.errorContainer
+            else MaterialTheme.colorScheme.surfaceVariant,
+        ),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            Text(h.kind.icon, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(end = 10.dp))
             Column(Modifier.weight(1f)) {
-                Text(h.ip, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(h.ip, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    if (isNew) {
+                        Text(
+                            "  " + stringResource(R.string.dev_strange),
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
                 Text(
                     (if (!custom.isNullOrBlank()) "✎ " else "") + sub,
                     style = MaterialTheme.typography.bodySmall,

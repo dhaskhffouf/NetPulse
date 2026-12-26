@@ -9,6 +9,8 @@ import kotlinx.coroutines.delay
 
 data class WifiNow(val ssid: String, val rssi: Int, val freq: Int, val linkMbps: Int)
 
+data class WifiSec(val type: String, val wps: Boolean)
+
 data class ApInfo(val ssid: String, val channel: Int, val freq: Int, val level: Int)
 
 object WifiHelper {
@@ -26,6 +28,27 @@ object WifiHelper {
             var ssid = if (hasLocation(ctx)) (i.ssid ?: "").trim('"') else ""
             if (ssid == "<unknown ssid>") ssid = ""
             WifiNow(ssid, i.rssi, i.frequency, i.linkSpeed)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Kiểu bảo mật của Wi-Fi đang kết nối (cần quyền vị trí để đọc kết quả quét). */
+    @Suppress("DEPRECATION")
+    fun security(ctx: Context): WifiSec? {
+        return try {
+            val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            val bssid = wm.connectionInfo?.bssid ?: return null
+            val cap = wm.scanResults.firstOrNull { it.BSSID.equals(bssid, ignoreCase = true) }
+                ?.capabilities ?: return null
+            val type = when {
+                cap.contains("SAE") -> "WPA3"
+                cap.contains("WPA2") || cap.contains("RSN") -> "WPA2"
+                cap.contains("WPA") -> "WPA"
+                cap.contains("WEP") -> "WEP"
+                else -> "OPEN"
+            }
+            WifiSec(type, cap.contains("WPS"))
         } catch (e: Exception) {
             null
         }

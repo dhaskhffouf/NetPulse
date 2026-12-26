@@ -19,6 +19,15 @@ import com.netpulse.app.net.WifiHelper
 import com.netpulse.app.net.WifiNow
 import com.netpulse.app.update.UpdateNotifier
 import com.netpulse.app.update.Updater
+import com.netpulse.app.monitor.MonitorService
+import com.netpulse.app.net.DnsBench
+import com.netpulse.app.net.DnsRes
+import com.netpulse.app.net.SafeReport
+import com.netpulse.app.net.SecurityCheck
+import com.netpulse.app.net.keys
+import com.netpulse.app.data.Room
+import com.netpulse.app.work.Scheduler
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -49,6 +58,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         scanning = true
         scanJob = viewModelScope.launch {
             val found = mutableListOf<Host>()
+            var ok = false
             try {
                 NetUtils.scan(info, { d, _ -> scanDone = d }) { h ->
                     synchronized(found) {
@@ -56,11 +66,140 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         hosts = found.sortedBy { it.ip.substringAfterLast('.').toInt() }
                     }
                 }
+                ok = true
             } finally {
                 scanning = false
                 store.lastDevices = found.size
+                if (ok) afterScan(found.toList())
             }
         }
+    }
+
+    // ---------- Thiết bị tin cậy / lạ ----------
+    var trusted by mutableStateOf(store.trusted())
+
+    fun isNew(h: Host): Boolean =
+        !h.isSelf && !h.isRouter && store.baselineDone && h.keys().none { it in trusted }
+
+    fun setTrust(h: Host, on: Boolean) {
+        if (on) store.addTrusted(h.keys()) else h.keys().forEach { store.setTrusted(it, false) }
+        trusted = store.trusted()
+    }
+
+    /** Lần quét đầu tiên: coi mọi thiết bị đang có là tin cậy để không báo nhầm hàng loạt. */
+    private fun afterScan(list: List<Host>) {
+        if (!store.baselineDone && list.isNotEmpty()) {
+            store.addTrusted(list.flatMap { it.keys() })
+            store.baselineDone = true
+            trusted = store.trusted()
+        }
+    }
+
+    // ---------- Cài đặt nền ----------
+    var bgScan by mutableStateOf(store.bgScan)
+    var bgInterval by mutableIntStateOf(store.bgInterval)
+    var monitorOn by mutableStateOf(store.monitorOn)
+
+    fun setBgScan(on: Boolean) {
+        bgScan = on
+        store.bgScan = on
+        Scheduler.apply(getApplication<Application>())
+    }
+
+    fun setBgInterval(m: Int) {
+        bgInterval = m
+        store.bgInterval = m
+        Scheduler.apply(getApplication<Application>())
+    }
+
+    fun setMonitor(on: Boolean) {
+        monitorOn = on
+        store.monitorOn = on
+        MonitorService.sync(getApplication<Application>())
+    }
+
+    // ---------- Trang con của tab Công cụ / Wi-Fi ----------
+    var toolsPage by mutableIntStateOf(0) // 0 = công cụ, 1 = giám sát, 2 = an toàn, 3 = DNS
+    var wifiPage by mutableIntStateOf(0)  // 0 = chính, 1 = phòng, 2 = QR
+
+    // ---------- Kiểm tra an toàn ----------
+    var safeRunning by mutableStateOf(false)
+    var safeReport by mutableStateOf<SafeReport?>(null)
+
+    fun runSafety() {
+        if (safeRunning) return
+        safeRunning = true
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            try {
+                val info = NetUtils.lanInfo(ctx)
+                var list = hosts
+                if (info != null && list.isEmpty()) list = NetUtils.collectHosts(info)
+                safeReport = SecurityCheck.check(list, { isNew(it) }, WifiHelper.security(ctx))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            } finally {
+                safeRunning = false
+            }
+        }
+    }
+
+    // ---------- So sánh DNS ----------
+    var dnsRunning by mutableStateOf(false)
+    var dnsRows by mutableStateOf<List<DnsRes>>(emptyList())
+
+    fun runDns() {
+        if (dnsRunning) return
+        dnsRunning = true
+        dnsRows = emptyList()
+        viewModelScope.launch {
+            try {
+                DnsBench.run(getApplication<Application>()) { r ->
+                    synchronized(this@AppViewModel) {
+                        dnsRows = (dnsRows + r).sortedBy { if (it.ok == 0) Double.MAX_VALUE else it.avg }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            } finally {
+                dnsRunning = false
+            }
+        }
+    }
+
+    // ---------- Bản đồ sóng theo phòng ----------
+    var rooms by mutableStateOf<List<Room>>(store.rooms())
+    var roomMeasuring by mutableStateOf(false)
+    var roomError by mutableStateOf(false)
+
+    fun measureRoom(name: String) {
+        if (name.isBlank() || roomMeasuring) return
+        roomMeasuring = true
+        roomError = false
+        viewModelScope.launch {
+            try {
+                val vals = mutableListOf<Int>()
+                repeat(10) {
+                    WifiHelper.current(getApplication<Application>())?.rssi?.let { vals.add(it) }
+                    delay(500)
+                }
+                if (vals.isEmpty()) {
+                    roomError = true
+                } else {
+                    store.saveRoom(name, vals.average().roundToInt())
+                    rooms = store.rooms()
+                }
+            } finally {
+                roomMeasuring = false
+            }
+        }
+    }
+
+    fun deleteRoom(name: String) {
+        store.deleteRoom(name)
+        rooms = store.rooms()
     }
 
     fun rename(ip: String, name: String) {

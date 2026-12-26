@@ -1,6 +1,7 @@
 package com.netpulse.app.ui
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -52,6 +53,11 @@ private val ChartColors = listOf(
 
 @Composable
 fun WifiScreen(vm: AppViewModel) {
+    if (vm.wifiPage != 0) {
+        BackHandler { vm.wifiPage = 0 }
+        if (vm.wifiPage == 1) RoomScreen(vm) else QrScreen(vm)
+        return
+    }
     val ctx = LocalContext.current
     var granted by remember { mutableStateOf(WifiHelper.hasLocation(ctx)) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -98,6 +104,15 @@ fun WifiScreen(vm: AppViewModel) {
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { vm.wifiPage = 1 }, modifier = Modifier.weight(1f)) {
+                Text("🗺️ " + stringResource(R.string.wifi_rooms), maxLines = 1)
+            }
+            Button(onClick = { vm.wifiPage = 2 }, modifier = Modifier.weight(1f)) {
+                Text("🔳 " + stringResource(R.string.wifi_qr), maxLines = 1)
             }
         }
 

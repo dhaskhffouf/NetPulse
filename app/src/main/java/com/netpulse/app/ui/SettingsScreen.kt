@@ -1,6 +1,13 @@
 package com.netpulse.app.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,6 +49,13 @@ fun SettingsScreen(vm: AppViewModel) {
         )
     }
 
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    fun askNotif() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
     val version = try {
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
     } catch (_: Exception) {
@@ -73,6 +87,42 @@ fun SettingsScreen(vm: AppViewModel) {
                 onClick = { setLang("") },
                 label = { Text(stringResource(R.string.lang_system)) },
             )
+        }
+
+        HorizontalDivider()
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.set_bgscan), modifier = Modifier.weight(1f))
+            Switch(checked = vm.bgScan, onCheckedChange = {
+                vm.setBgScan(it)
+                if (it) askNotif()
+            })
+        }
+        if (vm.bgScan) {
+            Text(stringResource(R.string.set_interval), style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(15, 30, 60).forEach { m ->
+                    FilterChip(
+                        selected = vm.bgInterval == m,
+                        onClick = { vm.setBgInterval(m) },
+                        label = { Text(stringResource(R.string.set_minutes, m)) },
+                    )
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.set_monitor), modifier = Modifier.weight(1f))
+            Switch(checked = vm.monitorOn, onCheckedChange = {
+                vm.setMonitor(it)
+                if (it) askNotif()
+            })
         }
 
         HorizontalDivider()
