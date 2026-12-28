@@ -16,7 +16,7 @@ import java.net.URL
 
 /** Cập nhật OTA qua GitHub Releases (giống Mốc Video). */
 object Updater {
-    const val REPO = "dhaskhffouf/NetPulse"
+    const val REPO = "tieu-kaka/NetPulse"
     const val RECHECK_MS = 3 * 60 * 60 * 1000L
 
     data class Info(val tag: String, val notes: String, val url: String, val size: Long)
