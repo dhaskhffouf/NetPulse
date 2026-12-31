@@ -41,27 +41,46 @@ class MonitorService : Service() {
         val ctx = applicationContext
         MonitorLog.trim(ctx)
         var failStart = 0L
-        var routerOk = false
+        var wifiLost = false
+        var routerSeen = false
+        var preNet = -1
+        var lastGoodNet = -1
+        var lastWifiAt = 0L
         var n = 0
         while (scope.isActive) {
-            val gw = NetUtils.lanInfo(ctx)?.gateway
+            val m = NetUtils.wifiMeasure(ctx)
             val t = System.currentTimeMillis()
-            val router = if (gw != null) NetUtils.pingMs(gw) else -1
-            val net = NetUtils.tcpOnce()
-            MonitorLog.append(ctx, Sample(t, router, net))
-            if (net < 0) {
+            // Wi-Fi đang tắt, hoặc đã rời vùng Wi-Fi quá 3 phút: không tính là sự cố
+            val away = m != null && m.w == 0 && lastWifiAt != 0L && t - lastWifiAt > 180_000
+            if (m == null || away) {
+                failStart = 0L
+                delay(30_000)
+                continue
+            }
+            if (m.w >= 1) lastWifiAt = t
+            MonitorLog.append(ctx, Sample(t, m.router, m.net, m.w))
+            val bad = m.w == 0 || m.net < 0
+            if (bad) {
                 if (failStart == 0L) {
                     failStart = t
-                    routerOk = false
+                    wifiLost = false
+                    routerSeen = false
+                    preNet = lastGoodNet
                 }
-                if (router >= 0) routerOk = true
-            } else if (failStart != 0L) {
-                val sec = (t - failStart) / 1000
-                failStart = 0L
-                if (sec >= 45) Alerts.outage(ctx, sec, routerOk)
+                if (m.w == 0) wifiLost = true
+                if (m.router >= 0) routerSeen = true
+            } else {
+                if (failStart != 0L) {
+                    val sec = (t - failStart) / 1000
+                    failStart = 0L
+                    val cause = if (wifiLost) 1 else if (routerSeen) 0 else 2
+                    if (sec >= 10) Alerts.outage(ctx, sec, cause, preNet)
+                }
+                lastGoodNet = m.net
             }
-            if (++n % 200 == 0) MonitorLog.trim(ctx)
-            delay(30_000)
+            if (++n % 400 == 0) MonitorLog.trim(ctx)
+            // có lỗi thì đo dày để biết đúng thời gian mất
+            delay(if (bad) 5_000 else 30_000)
         }
     }
 

@@ -2,6 +2,9 @@ package com.netpulse.app.net
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -38,6 +41,9 @@ data class Host(
 
 /** Khóa nhận diện thiết bị: IP và tên máy (nếu có), vì IP có thể đổi khi DHCP cấp lại. */
 fun Host.keys(): List<String> = listOfNotNull(ip, name?.lowercase())
+
+/** Kết quả một lần đo qua Wi-Fi. w: 0 = mất Wi-Fi, 1 = có Wi-Fi nhưng không ra internet, 2 = bình thường. */
+data class Meas(val router: Int, val net: Int, val w: Int)
 
 data class PingStat(val avg: Double, val jitter: Double, val loss: Double)
 
@@ -96,6 +102,52 @@ object NetUtils {
         val list = java.util.Collections.synchronizedList(mutableListOf<Host>())
         scan(info, onProgress) { list.add(it) }
         return list.toList()
+    }
+
+    /** Đo riêng qua Wi-Fi (kể cả khi 4G đang chạy). Trả về null nếu Wi-Fi đang tắt. */
+    fun wifiMeasure(ctx: Context): Meas? {
+        val app = ctx.applicationContext
+        val wm = app.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        if (!wm.isWifiEnabled) return null
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val net = cm.allNetworks.firstOrNull {
+            cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        } ?: return Meas(-1, -1, 0)
+        val validated = cm.getNetworkCapabilities(net)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        val gw = cm.getLinkProperties(net)?.routes
+            ?.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
+        val router = if (gw != null) routerPing(net, gw) else -1
+        return Meas(router, tcpVia(net), if (validated) 2 else 1)
+    }
+
+    private fun routerPing(net: Network, gw: String): Int {
+        for (port in intArrayOf(80, 443, 53, 8080)) {
+            val t0 = System.nanoTime()
+            try {
+                net.socketFactory.createSocket().use { it.connect(InetSocketAddress(gw, port), 300) }
+                return ((System.nanoTime() - t0) / 1_000_000).toInt()
+            } catch (e: ConnectException) {
+                // "Connection refused" nghĩa là router vẫn sống, chỉ đóng cổng này.
+                if (e.message?.contains("refused", ignoreCase = true) == true) {
+                    return ((System.nanoTime() - t0) / 1_000_000).toInt()
+                }
+            } catch (_: Exception) {
+            }
+        }
+        return -1
+    }
+
+    private fun tcpVia(net: Network): Int {
+        for (h in listOf("1.1.1.1", "8.8.8.8")) {
+            val t0 = System.nanoTime()
+            try {
+                net.socketFactory.createSocket().use { it.connect(InetSocketAddress(h, 443), 1500) }
+                return ((System.nanoTime() - t0) / 1_000_000).toInt()
+            } catch (_: Exception) {
+            }
+        }
+        return -1
     }
 
     /** Ping nhanh một IP trong mạng LAN: mili giây hoặc -1. */

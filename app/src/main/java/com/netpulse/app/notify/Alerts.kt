@@ -67,13 +67,22 @@ object Alerts {
         ctx.getSystemService(NotificationManager::class.java).notify(ID_STRANGE, n)
     }
 
-    fun outage(ctx: Context, seconds: Long, routerOk: Boolean) {
+    /** cause: 0 = nhà mạng, 1 = mất Wi-Fi, 2 = router không phản hồi. */
+    fun outage(ctx: Context, seconds: Long, cause: Int, preNet: Int) {
         if (!canNotify(ctx)) return
         channels(ctx)
+        val reason = ctx.getString(
+            when (cause) {
+                0 -> R.string.outage_isp
+                1 -> R.string.outage_wifi
+                else -> R.string.outage_lan
+            },
+        ) + if (preNet >= 0) " · " + ctx.getString(R.string.outage_before, preNet) else ""
         val n = NotificationCompat.Builder(ctx, CH_ALERT)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
             .setContentTitle(ctx.getString(R.string.outage_title, seconds))
-            .setContentText(ctx.getString(if (routerOk) R.string.outage_isp else R.string.outage_lan))
+            .setContentText(reason)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(reason))
             .setContentIntent(open(ctx, 2, 1, 2))
             .setAutoCancel(true)
             .build()

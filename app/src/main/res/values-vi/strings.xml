@@ -115,18 +115,18 @@
     <string name="monitoring_text">Đang giám sát kết nối…</string>
     <string name="alert_strange_title">⚠️ Thiết bị lạ vào mạng %1$s</string>
     <string name="outage_title">📉 Mất kết nối internet khoảng %1$d giây</string>
-    <string name="outage_isp">Router vẫn ổn, lỗi từ nhà mạng</string>
-    <string name="outage_lan">Router cũng không phản hồi, hãy kiểm tra Wi-Fi hoặc router nhà</string>
+    <string name="outage_isp">Wi-Fi còn sóng nhưng không ra internet, lỗi từ nhà mạng</string>
+    <string name="outage_lan">Router không phản hồi, hãy kiểm tra router</string>
     <string name="mon_off">Giám sát đang tắt. Bật để ghi lại kết nối mỗi 30 giây.</string>
     <string name="mon_turn_on">Bật giám sát</string>
     <string name="mon_empty">Đang thu thập dữ liệu… quay lại sau một phút nhé.</string>
-    <string name="mon_uptime">Ổn định (24 giờ): %1$s%%</string>
+    <string name="mon_uptime">Ổn định Wi-Fi (%1$s): %2$s%%</string>
     <string name="mon_now">bây giờ</string>
     <string name="mon_avg">Internet: %1$d ms · Router: %2$d ms (trung bình)</string>
-    <string name="mon_outages">Số lần mất mạng (từ 45 giây): %1$d</string>
+    <string name="mon_outages">Số sự cố (từ 10 giây): %1$d</string>
     <string name="mon_diag">Chẩn đoán: %1$s</string>
     <string name="mon_diag_ok">chưa ghi nhận lần mất mạng nào</string>
-    <string name="mon_diag_isp">lần mất mạng gần nhất là do nhà mạng</string>
+    <string name="mon_diag_isp">sự cố gần nhất do nhà mạng</string>
     <string name="mon_diag_lan">lần mất mạng gần nhất là do Wi-Fi hoặc router nhà</string>
     <string name="mon_clear">Xoá dữ liệu</string>
     <string name="safe_run">Chạy kiểm tra</string>
@@ -179,4 +179,21 @@
     <string name="qr_sec_wpa">WPA/WPA2</string>
     <string name="qr_sec_open">Không mật khẩu</string>
     <string name="qr_share">Chia sẻ ảnh</string>
+    <string name="outage_wifi">Wi-Fi mất kết nối, hãy kiểm tra router hoặc khoảng cách tới bộ phát</string>
+    <string name="outage_before">trước đó: %1$d ms</string>
+    <string name="mon_diag_wifi">sự cố gần nhất: Wi-Fi mất kết nối (router hoặc sóng yếu)</string>
+    <string name="mon_diag_router">sự cố gần nhất: router không phản hồi</string>
+    <string name="mon_recent">Sự cố gần đây (%1$d)</string>
+    <string name="mon_tap_hint">Chạm vào điểm bất kỳ trên biểu đồ để xem ping lúc đó. Chạm vạch đỏ để xem sự cố.</string>
+    <string name="mon_legend">Số liệu là Internet / Router. ✕ = không phản hồi</string>
+    <string name="mon_sel_point">Internet %1$s · Router %2$s · %3$s</string>
+    <string name="pt_wifi_0">Mất Wi-Fi</string>
+    <string name="pt_wifi_1">Wi-Fi không ra internet</string>
+    <string name="pt_wifi_2">Wi-Fi bình thường</string>
+    <string name="inc_title">%1$s · mất %2$d giây</string>
+    <string name="inc_ongoing">%1$s · đang diễn ra</string>
+    <string name="inc_cause_isp">Wi-Fi còn sóng nhưng không ra internet, lỗi nhà mạng</string>
+    <string name="inc_cause_wifi">Mất kết nối Wi-Fi, router hoặc sóng yếu</string>
+    <string name="inc_cause_router">Wi-Fi còn kết nối nhưng router không phản hồi</string>
+    <string name="inc_ping">Trước %1$s · Trong %2$s · Sau %3$s</string>
 </resources>
